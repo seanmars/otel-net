@@ -1,7 +1,7 @@
-var builder = WebApplication.CreateBuilder(args);
+using ServiceDefaults;
 
-var otel = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
-Console.WriteLine($"OTEL Exporter Endpoint: {otel}");
+var builder = WebApplication.CreateBuilder(args);
+builder.OverrideOtelEnvironmentVariables();
 
 builder.AddServiceDefaults();
 
@@ -11,9 +11,9 @@ builder.Services.AddCors(options =>
     options.AddPolicy(corsPolicyName, policy =>
     {
         policy.SetIsOriginAllowed(_ => true)
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 

@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.ServiceDiscovery;
+
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace Microsoft.Extensions.Hosting;
+namespace ServiceDefaults;
 
 // Adds common Aspire services: service discovery, resilience, health checks, and OpenTelemetry.
 // This project should be referenced by each service project in your solution.
@@ -44,7 +45,8 @@ public static class Extensions
         return builder;
     }
 
-    public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         builder.Logging.AddOpenTelemetry(logging =>
         {
@@ -78,7 +80,8 @@ public static class Extensions
         return builder;
     }
 
-    private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
 
@@ -97,7 +100,8 @@ public static class Extensions
         return builder;
     }
 
-    public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         builder.Services.AddHealthChecks()
             // Add a default liveness check to ensure app is responsive
@@ -116,12 +120,30 @@ public static class Extensions
             app.MapHealthChecks(HealthEndpointPath);
 
             // Only health checks tagged with the "live" tag must pass for app to be considered alive
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains("live")
-            });
+            app.MapHealthChecks(AlivenessEndpointPath,
+                new HealthCheckOptions { Predicate = r => r.Tags.Contains("live") });
         }
 
         return app;
+    }
+
+    public static WebApplicationBuilder OverrideOtelEnvironmentVariables(this WebApplicationBuilder builder)
+    {
+        var otelEndpoint = Environment.GetEnvironmentVariable("OVERRIDE_OTEL_EXPORTER_OTLP_ENDPOINT");
+        var otelProtocol = Environment.GetEnvironmentVariable("OVERRIDE_OTEL_EXPORTER_OTLP_PROTOCOL");
+        var otelServiceName = Environment.GetEnvironmentVariable("OVERRIDE_OTEL_SERVICE_NAME");
+        var otelResourceAttributes = Environment.GetEnvironmentVariable("OVERRIDE_OTEL_RESOURCE_ATTRIBUTES");
+
+        Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", otelEndpoint);
+        Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", otelProtocol);
+        Environment.SetEnvironmentVariable("OTEL_SERVICE_NAME", otelServiceName);
+        Environment.SetEnvironmentVariable("OTEL_RESOURCE_ATTRIBUTES", otelResourceAttributes);
+
+        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = otelEndpoint;
+        builder.Configuration["OTEL_EXPORTER_OTLP_PROTOCOL"] = otelProtocol;
+        builder.Configuration["OTEL_SERVICE_NAME"] = otelServiceName;
+        builder.Configuration["OTEL_RESOURCE_ATTRIBUTES"] = otelResourceAttributes;
+
+        return builder;
     }
 }

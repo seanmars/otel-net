@@ -13,19 +13,11 @@ var grafana = builder.AddContainer("grafana-lgtm", "grafana/otel-lgtm")
 var otlpGrpc = grafana.GetEndpoint("otlp-grpc");
 
 var webapi = builder.AddProject<Projects.WebApi>("webapi")
-    .WithEnvironment(ctx =>
-    {
-        // Override Aspire dashboard's auto-injected OTLP env vars so telemetry
-        // is sent to Grafana LGTM instead. Callback form runs after Aspire's
-        // own injection callback, so these values win the merge.
-        ctx.EnvironmentVariables["OTEL_EXPORTER_OTLP_ENDPOINT"] = otlpGrpc;
-        ctx.EnvironmentVariables["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc";
-        ctx.EnvironmentVariables["OTEL_SERVICE_NAME"] = "webapi";
-        ctx.EnvironmentVariables["OTEL_RESOURCE_ATTRIBUTES"] =
-            "service.namespace=otel-net,deployment.environment=development";
-        // Drop the dashboard API-key header so it doesn't leak to Grafana.
-        ctx.EnvironmentVariables.Remove("OTEL_EXPORTER_OTLP_HEADERS");
-    })
+    .WithEnvironment("OVERRIDE_OTEL_EXPORTER_OTLP_ENDPOINT", otlpGrpc)
+    .WithEnvironment("OVERRIDE_OTEL_EXPORTER_OTLP_PROTOCOL", "grpc")
+    .WithEnvironment("OVERRIDE_OTEL_SERVICE_NAME", "webapi")
+    .WithEnvironment("OVERRIDE_OTEL_RESOURCE_ATTRIBUTES",
+        "service.namespace=otel-net,deployment.environment=development")
     .WaitFor(grafana);
 
 builder.AddViteApp("vue-app", workingDirectory: "../vue-app", packageManager: "pnpm")
