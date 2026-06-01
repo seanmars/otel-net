@@ -134,15 +134,29 @@ public static class Extensions
         var otelServiceName = Environment.GetEnvironmentVariable("OVERRIDE_OTEL_SERVICE_NAME");
         var otelResourceAttributes = Environment.GetEnvironmentVariable("OVERRIDE_OTEL_RESOURCE_ATTRIBUTES");
 
-        Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", otelEndpoint);
-        Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", otelProtocol);
-        Environment.SetEnvironmentVariable("OTEL_SERVICE_NAME", otelServiceName);
-        Environment.SetEnvironmentVariable("OTEL_RESOURCE_ATTRIBUTES", otelResourceAttributes);
+        if (otelEndpoint != null)
+        {
+            Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", otelEndpoint);
+            builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = otelEndpoint;
+        }
 
-        builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] = otelEndpoint;
-        builder.Configuration["OTEL_EXPORTER_OTLP_PROTOCOL"] = otelProtocol;
-        builder.Configuration["OTEL_SERVICE_NAME"] = otelServiceName;
-        builder.Configuration["OTEL_RESOURCE_ATTRIBUTES"] = otelResourceAttributes;
+        if (otelProtocol != null)
+        {
+            Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", otelProtocol);
+            builder.Configuration["OTEL_EXPORTER_OTLP_PROTOCOL"] = otelProtocol;
+        }
+
+        if (otelServiceName != null)
+        {
+            Environment.SetEnvironmentVariable("OTEL_SERVICE_NAME", otelServiceName);
+            builder.Configuration["OTEL_SERVICE_NAME"] = otelServiceName;
+        }
+
+        if (otelResourceAttributes != null)
+        {
+            Environment.SetEnvironmentVariable("OTEL_RESOURCE_ATTRIBUTES", otelResourceAttributes);
+            builder.Configuration["OTEL_RESOURCE_ATTRIBUTES"] = otelResourceAttributes;
+        }
 
         return builder;
     }
